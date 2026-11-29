@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-100)]
 public class UIManager : MonoBehaviour
 {
     public GameObject StartPanel;
@@ -7,6 +9,7 @@ public class UIManager : MonoBehaviour
     public GameObject GameWinPanel;
     public HealthPanel HealthPanel;
     public UseItemPanel UseItemPanel;
+    public InGameMenu InGameMenu;
 
     private GameManager _gameManager;
 
@@ -16,6 +19,24 @@ public class UIManager : MonoBehaviour
         _gameManager.OnGameStart += HandleGameStart;
         _gameManager.OnGameOver += HandleGameOver;
         _gameManager.OnGameRestart += HandleGameRestart;
+    }
+
+    private void Update()
+    {
+        var keyboard = Keyboard.current;
+        if (InGameMenu == null || keyboard == null)
+        {
+            return;
+        }
+
+        if (keyboard.escapeKey.wasPressedThisFrame)
+        {
+            InGameMenu.ToggleMenu();
+        }
+        else if (keyboard.iKey.wasPressedThisFrame)
+        {
+            InGameMenu.ToggleInventory();
+        }
     }
 
     private void OnDisable()

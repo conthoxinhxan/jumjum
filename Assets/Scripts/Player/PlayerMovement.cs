@@ -58,13 +58,13 @@ public class PlayerMovement : MonoBehaviour
 
     private void HandleJump()
     {
-        if (!_isJumpRequested || !_playerInput.isActiveAndEnabled)
+        if (!_isJumpRequested)
         {
             return;
         }
 
-
-        if (_isGrounded)
+        _isJumpRequested = false;
+        if (_playerInput.isActiveAndEnabled && _isGrounded)
         {
             Vector3 velocity = _rb.linearVelocity;
             velocity.y = _jumpForce;
@@ -72,8 +72,6 @@ public class PlayerMovement : MonoBehaviour
             _rb.linearVelocity = velocity;
             Jumped?.Invoke();
         }
-
-        _isJumpRequested = false;
     }
 
     private void CheckGround()

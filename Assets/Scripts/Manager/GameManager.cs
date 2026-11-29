@@ -74,6 +74,7 @@ public class GameManager : MonoBehaviour
     {
         UIManager.HealthPanel.Initialize(player.Health);
         UIManager.UseItemPanel?.Initialize(player.ItemUse);
+        UIManager.InGameMenu?.Initialize(player.ItemUse);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

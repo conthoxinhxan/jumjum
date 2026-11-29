@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef618b2fc7c0ef4459ea3c63cb421a7c
+    m_Address: SampleTestItem
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: e4e29a7a2ab46624ab0f3a1e539603ec, type: 2}
   m_SchemaSet:

@@ -16,7 +16,8 @@ public class Chest : MonoBehaviour
 
     private void Update()
     {
-        if (!_isOpened && _nearbyPlayer != null && Keyboard.current?.fKey.wasPressedThisFrame == true)
+        if (!_isOpened && _nearbyPlayer != null && _nearbyPlayer.Input.isActiveAndEnabled
+            && Keyboard.current?.fKey.wasPressedThisFrame == true)
             OpenChest();
     }
 

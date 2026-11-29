@@ -9,8 +9,8 @@ public class PlayerItemUse : MonoBehaviour
     public event Action<int> HealingItemCountChanged;
     public event Action InventoryChanged;
 
-    public List<UseableItem> UseableItems { get ; private set; } = new();
-    public List<ItemBase> Inventory { get ; private set; } = new();
+    public List<UseableItem> UseableItems { get; private set; } = new();
+    public List<ItemBase> Inventory { get; private set; } = new();
 
     private void Awake()
     {
@@ -22,7 +22,7 @@ public class PlayerItemUse : MonoBehaviour
     {
         if (_input != null)
         {
-            _input.InteractPressed += UseHealingItem;
+            _input.InteractPressed += UseCurrentItem;
         }
     }
 
@@ -30,7 +30,7 @@ public class PlayerItemUse : MonoBehaviour
     {
         if (_input != null)
         {
-            _input.InteractPressed -= UseHealingItem;
+            _input.InteractPressed -= UseCurrentItem;
         }
     }
 
@@ -39,7 +39,7 @@ public class PlayerItemUse : MonoBehaviour
         Inventory.Clear();
         UseableItems.Clear();
 
-        if (inventory?.Items == null || inventory.Items.Count == 0)
+        if (inventory?.Items == null)
         {
             AddHealingItem(3);
             return;
@@ -52,105 +52,118 @@ public class PlayerItemUse : MonoBehaviour
                 continue;
             }
 
-            if (string.Equals(savedItem.Name, "Health Potion", StringComparison.OrdinalIgnoreCase))
+            AddToInventory(new ItemBase
             {
-                AddHealingItem(savedItem.Quantity);
-            }
-            else
-            {
-                AddItem(new ItemBase
-                {
-                    Name = savedItem.Name,
-                    Quantity = savedItem.Quantity,
-                    Description = savedItem.Description
-                });
-            }
+                Name = savedItem.Name,
+                Quantity = savedItem.Quantity,
+                Description = savedItem.Description,
+                AddressableKeyUI = savedItem.AddressableKeyUI,
+                AddressableKeyGameObject = savedItem.AddressableKeyGameObject,
+                Type = savedItem.Type
+            });
         }
 
-        InventoryChanged?.Invoke();
+        NotifyInventoryChanged(FindItem(HealItem.ItemName));
     }
 
     public void AddItem(ItemBase newItem)
     {
-        if (newItem == null || newItem.Quantity <= 0)
+        var stack = AddToInventory(newItem);
+        if (stack != null)
         {
-            return;
+            NotifyInventoryChanged(stack);
         }
-
-        foreach (var item in Inventory)
-        {
-            if (string.Equals(item.Name, newItem.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                item.Quantity += newItem.Quantity;
-                UpdateUseableItemQuantity(newItem.Name, item.Quantity);
-                InventoryChanged?.Invoke();
-                return;
-            }
-        }
-
-        Inventory.Add(newItem);
-
-        if (newItem is UseableItem useableItem)
-        {
-            UseableItems.Add(useableItem);
-            SetCurrentUseable(useableItem);
-        }
-
-        InventoryChanged?.Invoke();
     }
 
     public void AddHealingItem(int quantity = 1)
     {
-        if (quantity < 0)
-        {
-            return;
-        }
-
-        var healItem = new HealItem(_health, quantity);
-        foreach (var item in Inventory)
-        {
-            if (string.Equals(item.Name, healItem.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                item.Quantity += quantity;
-                UpdateUseableItemQuantity(healItem.Name, item.Quantity);
-                InventoryChanged?.Invoke();
-                return;
-            }
-        }
-
-        Inventory.Add(new ItemBase
-        {
-            Name = healItem.Name,
-            Quantity = quantity,
-            Description = healItem.Description
-        });
-
-        UseableItems.Add(healItem);
-        SetCurrentUseable(healItem);
-        InventoryChanged?.Invoke();
-        HealingItemCountChanged?.Invoke(quantity);
+        AddItem(new HealItem(_health, quantity));
     }
 
-    private void UpdateUseableItemQuantity(string itemName, int quantity)
+    public bool CanUseItem(ItemBase item)
     {
-        foreach (var useableItem in UseableItems)
-        {
-            if (string.Equals(useableItem.Name, itemName, StringComparison.OrdinalIgnoreCase))
-            {
-                useableItem.Quantity = quantity;
-                return;
-            }
-        }
-
-        if (string.Equals(itemName, "Health Potion", StringComparison.OrdinalIgnoreCase))
-        {
-            var healItem = new HealItem(_health, quantity);
-            UseableItems.Add(healItem);
-            SetCurrentUseable(healItem);
-        }
+        return item is UseableItem usable && usable.Quantity > 0 && UseableItems.Contains(usable);
     }
 
-    private void UseHealingItem()
+    public bool TryUseItem(ItemBase item)
+    {
+        if (!CanUseItem(item))
+        {
+            return false;
+        }
+
+        var usable = (UseableItem)item;
+        usable.Quantity--;
+        usable.Use();
+        NotifyInventoryChanged(usable);
+        return true;
+    }
+
+    private ItemBase AddToInventory(ItemBase newItem)
+    {
+        if (newItem == null || string.IsNullOrWhiteSpace(newItem.Name) || newItem.Quantity < 0)
+        {
+            return null;
+        }
+
+        if (IsHealingItem(newItem.Name) && newItem is not HealItem)
+        {
+            var healItem = new HealItem(_health, newItem.Quantity);
+            healItem.Description = string.IsNullOrEmpty(newItem.Description) ? healItem.Description : newItem.Description;
+            healItem.AddressableKeyUI = string.IsNullOrEmpty(newItem.AddressableKeyUI) ? healItem.AddressableKeyUI : newItem.AddressableKeyUI;
+            healItem.AddressableKeyGameObject = newItem.AddressableKeyGameObject;
+            healItem.Type = string.IsNullOrEmpty(newItem.Type) ? healItem.Type : newItem.Type;
+            newItem = healItem;
+        }
+
+        if (newItem.Quantity == 0 && newItem is not HealItem)
+        {
+            return null;
+        }
+
+        var stack = FindItem(newItem.Name);
+        if (stack != null)
+        {
+            stack.Quantity += newItem.Quantity;
+            return stack;
+        }
+
+        Inventory.Add(newItem);
+        if (newItem is UseableItem usable)
+        {
+            foreach (var existing in UseableItems)
+            {
+                existing.IsCurrentUse = false;
+            }
+
+            usable.IsCurrentUse = true;
+            UseableItems.Add(usable);
+        }
+
+        return newItem;
+    }
+
+    private ItemBase FindItem(string itemName)
+    {
+        return Inventory.Find(item => string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsHealingItem(string itemName)
+    {
+        return string.Equals(itemName, HealItem.ItemName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void NotifyInventoryChanged(ItemBase item)
+    {
+        if (item == null || IsHealingItem(item.Name))
+        {
+            HealingItemCountChanged?.Invoke(item?.Quantity ?? 0);
+        }
+
+        InventoryChanged?.Invoke();
+    }
+
+    private void UseCurrentItem()
     {
         var currentItem = UseableItems.Find(item => item.IsCurrentUse);
         if (currentItem == null && UseableItems.Count > 0)
@@ -158,32 +171,6 @@ public class PlayerItemUse : MonoBehaviour
             currentItem = UseableItems[0];
         }
 
-        if (currentItem == null || currentItem.Quantity <= 0)
-        {
-            return;
-        }
-
-        currentItem.Use();
-        currentItem.Quantity--;
-
-        foreach (var item in Inventory)
-        {
-            if (string.Equals(item.Name, currentItem.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                item.Quantity = currentItem.Quantity;
-                break;
-            }
-        }
-
-        HealingItemCountChanged?.Invoke(currentItem.Quantity);
-        InventoryChanged?.Invoke();
-    }
-
-    private void SetCurrentUseable(UseableItem selectedItem)
-    {
-        foreach (var item in UseableItems)
-        {
-            item.IsCurrentUse = item == selectedItem;
-        }
+        TryUseItem(currentItem);
     }
 }

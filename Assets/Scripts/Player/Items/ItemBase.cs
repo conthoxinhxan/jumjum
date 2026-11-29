@@ -26,6 +26,8 @@ public abstract class UseableItem : ItemBase
 [Serializable]
 public class HealItem : UseableItem
 {
+    public const string ItemName = "Health Potion";
+
     private PlayerHealth _playerHealth;
     private float percentage = 0.25f;
 
@@ -36,9 +38,11 @@ public class HealItem : UseableItem
     public HealItem(PlayerHealth playerHealth, int quantity = 1)
     {
         _playerHealth = playerHealth;
-        Name = "Health Potion";
+        Name = ItemName;
         Quantity = quantity;
         Description = "Restores 25% of maximum health.";
+        AddressableKeyUI = "HealPotionPanel";
+        Type = "Heal";
     }
 
     public override void Use()
