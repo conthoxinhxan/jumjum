@@ -8,6 +8,7 @@ public interface IUseableItem
 [Serializable]
 public class ItemBase
 {
+    public string Id;
     public string Name;
     public int Quantity;
     public string Description;

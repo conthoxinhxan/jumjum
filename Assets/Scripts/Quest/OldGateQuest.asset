@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb49773647b94104cb7a4b5bfcdab400, type: 3}
+  m_Name: OldGateQuest
+  m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
+  _title: Chìa khóa cổng cổ
+  _steps:
+  - Action: 0
+    TargetId: gatekeeper
+    Objective: Nói chuyện với Người gác cổng gần điểm xuất phát.
+    Response: Ta đánh rơi một đồng xu cổ ở bãi cỏ. Mang nó về đây, ta sẽ đưa chìa khóa cho ngươi.
+    RequiredItemId:
+    Reward: {}
+  - Action: 1
+    TargetId: old-coin
+    Objective: Tìm và nhặt Đồng xu cổ ở bãi cỏ.
+    Response: Bạn đã nhặt được Đồng xu cổ.
+    RequiredItemId:
+    Reward:
+      Id: quest.old-gate.coin
+      Name: Đồng xu cổ
+      Quantity: 1
+      Description: Mang đồng xu về cho Người gác cổng.
+      AddressableKeyUI:
+      AddressableKeyGameObject:
+      Type: Quest
+  - Action: 0
+    TargetId: gatekeeper
+    Objective: Mang Đồng xu cổ về cho Người gác cổng.
+    Response: Đây là Chìa khóa cổng cổ. Hãy dùng nó ở Cổng cổ.
+    RequiredItemId: quest.old-gate.coin
+    Reward:
+      Id: quest.old-gate.key
+      Name: Chìa khóa cổng cổ
+      Quantity: 1
+      Description: Dùng chìa khóa khi tương tác với Cổng cổ.
+      AddressableKeyUI:
+      AddressableKeyGameObject:
+      Type: Quest
+  - Action: 2
+    TargetId: old-gate
+    Objective: Dùng Chìa khóa cổng cổ để mở cổng.
+    Response: Bạn đã mở Cổng cổ.
+    RequiredItemId: quest.old-gate.key
+    Reward: {}
+  _completionText: Đã hoàn thành nhiệm vụ. Cổng cổ đã mở.

@@ -5,12 +5,14 @@ using UnityEngine.InputSystem;
 public class PlayerInput : MonoBehaviour
 {
     private InputSystem_Actions _inputActions;
+    private QuestRunner _quests;
 
     public event Action AttackPressed;
     public event Action JumpPressed;
     public event Action InteractPressed;
 
     public InputSystem_Actions InputActions => _inputActions;
+    internal InputDevice LastInteractDevice { get; private set; }
 
     public Vector2 MoveInput => _inputActions.Player.Move.ReadValue<Vector2>();
     public Vector2 LookInput => _inputActions.Player.Look.ReadValue<Vector2>();
@@ -18,6 +20,7 @@ public class PlayerInput : MonoBehaviour
 
     private void Awake()
     {
+        _quests = GetComponent<QuestRunner>();
         _inputActions = new InputSystem_Actions();
         _inputActions.Player.Attack.performed += HandleAttack;
         _inputActions.Player.Jump.performed += HandleJump;
@@ -44,5 +47,10 @@ public class PlayerInput : MonoBehaviour
 
     private void HandleAttack(InputAction.CallbackContext context) => AttackPressed?.Invoke();
     private void HandleJump(InputAction.CallbackContext context) => JumpPressed?.Invoke();
-    private void HandleInteract(InputAction.CallbackContext context) => InteractPressed?.Invoke();
+    private void HandleInteract(InputAction.CallbackContext context)
+    {
+        LastInteractDevice = context.control.device;
+        if (_quests == null || !_quests.TryInteract())
+            InteractPressed?.Invoke();
+    }
 }

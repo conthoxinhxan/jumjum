@@ -75,17 +75,6 @@ public class GameLoader : MonoBehaviour
 
     public async Task<PlayerController> LoadPlayerAsync(PlayerData playerData)
     {
-
-        // _playerInstance = await _addressableLoader.InstantiateAsync(PlayerAddress);
-        // var player = _playerInstance.GetComponent<PlayerController>();
-
-        // if (player == null)
-        // {
-        //     _addressableLoader.ReleaseInstance(_playerInstance);
-        //     _playerInstance = null;
-        //     throw new InvalidOperationException($"Addressable player '{PlayerAddress}' has no PlayerController component.");
-        // }
-
         if (playerData == null)
         {
             throw new ArgumentNullException(nameof(playerData));
@@ -107,5 +96,35 @@ public class GameLoader : MonoBehaviour
 
         player.Initialize(playerData);
         return player;
+    }
+
+    public async Task<MapController> LoadMapAsync(string mapAddress)
+    {
+        if (string.IsNullOrEmpty(mapAddress))
+        {
+            throw new ArgumentException("Map address cannot be null or empty.", nameof(mapAddress));
+        }
+
+        var handle = Addressables.InstantiateAsync(mapAddress);
+
+        await handle.Task;
+
+        if (handle.Status != AsyncOperationStatus.Succeeded)
+        {
+            var exception = handle.OperationException;
+            Addressables.Release(handle);
+            throw new InvalidOperationException($"Failed to load map prefab '{mapAddress}'.", exception);
+        }
+
+        var mapInstance = handle.Result;
+        var mapController = mapInstance.GetComponent<MapController>();
+
+        if (mapController == null)
+        {
+            Addressables.Release(handle);
+            throw new InvalidOperationException($"Addressable map '{mapAddress}' has no MapController component.");
+        }
+
+        return mapController;
     }
 }

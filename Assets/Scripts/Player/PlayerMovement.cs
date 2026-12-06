@@ -76,7 +76,29 @@ public class PlayerMovement : MonoBehaviour
 
     private void CheckGround()
     {
-        _isGrounded = Physics.CheckSphere(_groundCheck.position, _groundRadius, _groundLayer);
+        bool checkingGround = false;
+        if (Physics.CheckSphere(_groundCheck.position, _groundRadius, _groundLayer))
+        {
+            checkingGround = true;
+        }
+
+        if (!checkingGround)
+        {
+            Collider[] hits = Physics.OverlapSphere(_groundCheck.position, _groundRadius, _groundLayer);
+
+            checkingGround = false;
+
+            foreach (var hit in hits)
+            {
+                if (hit is TerrainCollider)
+                {
+                    checkingGround = true;
+                    break;
+                }
+            }
+        }
+
+        _isGrounded = checkingGround;
     }
 
     private void UpdateAnimation()

@@ -24,6 +24,11 @@ public class CameraControl : MonoBehaviour
             return;
 
         _gameManager = GameManager.Instance;
+    }
+
+    public void Initialize(GameManager gameManager)
+    {
+        _gameManager = gameManager;
         _gameManager.OnPlayerChanged += HandlePlayerChanged;
     }
 

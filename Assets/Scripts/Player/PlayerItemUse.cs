@@ -54,6 +54,7 @@ public class PlayerItemUse : MonoBehaviour
 
             AddToInventory(new ItemBase
             {
+                Id = savedItem.Id,
                 Name = savedItem.Name,
                 Quantity = savedItem.Quantity,
                 Description = savedItem.Description,
@@ -99,6 +100,52 @@ public class PlayerItemUse : MonoBehaviour
         return true;
     }
 
+    internal bool TryExchangeQuestItems(string requiredItemId, ItemBase reward)
+    {
+        bool requiresItem = !string.IsNullOrWhiteSpace(requiredItemId);
+        var requiredItem = requiresItem ? FindQuestItem(requiredItemId) : null;
+        if (requiresItem && (requiredItem == null || requiredItem.Quantity <= 0))
+            return false;
+
+        bool hasReward = reward != null && (reward.Quantity != 0 ||
+            !string.IsNullOrWhiteSpace(reward.Id) || !string.IsNullOrWhiteSpace(reward.Name));
+        if (hasReward)
+        {
+            if (reward.Quantity <= 0 || string.IsNullOrWhiteSpace(reward.Id) || string.IsNullOrWhiteSpace(reward.Name))
+                return false;
+
+            var rewardStack = FindQuestItem(reward.Id);
+            long quantity = (long)(rewardStack?.Quantity ?? 0) + reward.Quantity;
+            if (rewardStack != null && rewardStack == requiredItem)
+                quantity--;
+
+            if (quantity > int.MaxValue)
+                return false;
+        }
+
+        if (requiredItem != null && --requiredItem.Quantity == 0)
+            Inventory.Remove(requiredItem);
+
+        if (hasReward)
+        {
+            AddToInventory(new ItemBase
+            {
+                Id = reward.Id,
+                Name = reward.Name,
+                Quantity = reward.Quantity,
+                Description = reward.Description,
+                AddressableKeyUI = reward.AddressableKeyUI,
+                AddressableKeyGameObject = reward.AddressableKeyGameObject,
+                Type = reward.Type
+            });
+        }
+
+        if (requiredItem != null || hasReward)
+            InventoryChanged?.Invoke();
+
+        return true;
+    }
+
     private ItemBase AddToInventory(ItemBase newItem)
     {
         if (newItem == null || string.IsNullOrWhiteSpace(newItem.Name) || newItem.Quantity < 0)
@@ -106,7 +153,7 @@ public class PlayerItemUse : MonoBehaviour
             return null;
         }
 
-        if (IsHealingItem(newItem.Name) && newItem is not HealItem)
+        if (string.IsNullOrEmpty(newItem.Id) && IsHealingItem(newItem.Name) && newItem is not HealItem)
         {
             var healItem = new HealItem(_health, newItem.Quantity);
             healItem.Description = string.IsNullOrEmpty(newItem.Description) ? healItem.Description : newItem.Description;
@@ -121,7 +168,7 @@ public class PlayerItemUse : MonoBehaviour
             return null;
         }
 
-        var stack = FindItem(newItem.Name);
+        var stack = string.IsNullOrEmpty(newItem.Id) ? FindItem(newItem.Name) : FindQuestItem(newItem.Id);
         if (stack != null)
         {
             stack.Quantity += newItem.Quantity;
@@ -145,7 +192,13 @@ public class PlayerItemUse : MonoBehaviour
 
     private ItemBase FindItem(string itemName)
     {
-        return Inventory.Find(item => string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+        return Inventory.Find(item => string.IsNullOrEmpty(item.Id) &&
+            string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private ItemBase FindQuestItem(string itemId)
+    {
+        return Inventory.Find(item => string.Equals(item.Id, itemId, StringComparison.Ordinal));
     }
 
     private static bool IsHealingItem(string itemName)
@@ -155,7 +208,7 @@ public class PlayerItemUse : MonoBehaviour
 
     private void NotifyInventoryChanged(ItemBase item)
     {
-        if (item == null || IsHealingItem(item.Name))
+        if (item == null || (string.IsNullOrEmpty(item.Id) && IsHealingItem(item.Name)))
         {
             HealingItemCountChanged?.Invoke(item?.Quantity ?? 0);
         }

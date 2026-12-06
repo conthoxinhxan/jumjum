@@ -21,6 +21,14 @@ public class UIManager : MonoBehaviour
         _gameManager.OnGameRestart += HandleGameRestart;
     }
 
+    public void Initialize()
+    {
+        _gameManager = GameManager.Instance;
+        _gameManager.OnGameStart += HandleGameStart;
+        _gameManager.OnGameOver += HandleGameOver;
+        _gameManager.OnGameRestart += HandleGameRestart;
+    }
+
     private void Update()
     {
         var keyboard = Keyboard.current;

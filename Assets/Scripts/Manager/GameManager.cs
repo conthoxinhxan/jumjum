@@ -5,9 +5,6 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
-    private GameLoader _loader;
-    private static GameManager _instance;
-
     public static GameManager Instance => _instance;
     public PlayerController CurrentPlayer { get; private set; }
     public UIManager UIManager;
@@ -19,6 +16,10 @@ public class GameManager : MonoBehaviour
     public event Action<PlayerController> OnPlayerChanged;
     public event Action<float> OnLoadingProgressChanged;
 
+    private GameLoader _loader;
+    private static GameManager _instance;
+    private MapController _currentMap;
+
     private void Awake()
     {
         if (_instance != null && _instance != this)
@@ -26,6 +27,7 @@ public class GameManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+        playerCamera = Camera.main.GetComponent<CameraControl>();
         _instance = this;
         _loader = GameLoader.Instance;
         _loader.OnLoadingProgressChanged += HandleLoadingProgress;
@@ -51,8 +53,10 @@ public class GameManager : MonoBehaviour
         try
         {
             // var playerData = LoadGame() ?? CreateNewPlayerData();
+            _currentMap = await _loader.LoadMapAsync("Map1");
             var playerData = CreateNewPlayerData();
             CurrentPlayer = await _loader.LoadPlayerAsync(playerData);
+            CurrentPlayer.transform.position = _currentMap.SpawnPoint.position;
             StartSession(CurrentPlayer);
         }
         catch (Exception exception)
@@ -72,9 +76,9 @@ public class GameManager : MonoBehaviour
 
     private void StartSession(PlayerController player)
     {
-        UIManager.HealthPanel.Initialize(player.Health);
-        UIManager.UseItemPanel?.Initialize(player.ItemUse);
+        UIManager.Initialize();
         UIManager.InGameMenu?.Initialize(player.ItemUse);
+        playerCamera.Initialize(this);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
